@@ -26,8 +26,10 @@ var CreateProjectHandler = gofi.DefineHandler(gofi.RouteOptions{
 
 		caller, _ := domain.PrincipalFrom(c.Context())
 		project, err := deps.MustGet(c).Projects().Create(c.Context(), domain.Project{
-			Name:    s.Request.Body.Name,
-			OwnerID: caller.UserID,
+			Name:       s.Request.Body.Name,
+			OwnerID:    caller.UserID,
+			Budget:     s.Request.Body.Budget,
+			RelatedIDs: fromProjectIDs(s.Request.Body.RelatedIDs),
 		})
 		if err != nil {
 			return apperr.Wrap(1793299514302, apperr.Internal, err)
@@ -42,7 +44,9 @@ type createProjectSchema struct {
 	Request struct {
 		Header schemas.AuthHeader
 		Body   struct {
-			Name string `json:"name" validate:"required,min=2,max=80" example:"Payments"`
+			Name       string              `json:"name" validate:"required,min=2,max=80" example:"Payments"`
+			Budget     *domain.Money       `json:"budget" spec:"money" description:"What the project may spend. Leave it out for no limit."`
+			RelatedIDs []schemas.ProjectID `json:"related_ids" validate:"max=20" spec:"project-id" description:"Projects this one depends on."`
 		}
 	}
 

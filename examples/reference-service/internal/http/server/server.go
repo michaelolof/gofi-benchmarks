@@ -48,7 +48,7 @@ func New(args Args) (*Server, error) {
 		IdleTimeout:    60 * time.Second,
 		MaxConnections: 5000,
 	})
-	r.RegisterSpec(schemas.ProjectIDSpec)
+	r.RegisterSpec(schemas.ProjectIDSpec, schemas.MoneySpec)
 	deps.Register(r, args.Deps)
 
 	r.Use(gofimw.Recover())

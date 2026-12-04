@@ -49,6 +49,44 @@ func TestCreateProjectHandler_InvalidName_Returns400(t *testing.T) {
 	assert.Contains(t, out.Message, "name")
 }
 
+func TestCreateProjectHandler_BudgetAndRelatedProjects(t *testing.T) {
+	h := testharness.New(t)
+
+	resp, err := h.Test(gofi.TestOptions{
+		Method:  "POST",
+		Path:    "/api/v1/projects",
+		Headers: testharness.AuthHeaders("token-alice"),
+		Body:    strings.NewReader(`{"name":"Payments","budget":{"amount":150000,"currency":"USD"},"related_ids":["prj_7","prj_8"]}`),
+	})
+	require.NoError(t, err)
+	require.Equal(t, 201, resp.Code(), resp.BodyString())
+
+	data := resp.BodyJSON()["data"].(map[string]any)
+	assert.Equal(t, map[string]any{"amount": 150000.0, "currency": "USD"}, data["budget"])
+	assert.Equal(t, []any{"prj_7", "prj_8"}, data["related_ids"])
+}
+
+func TestCreateProjectHandler_InvalidSpecValues_Return400(t *testing.T) {
+	for body, field := range map[string]string{
+		`{"name":"Payments","budget":{"amount":150000,"currency":"XYZ"}}`: "budget.currency",
+		`{"name":"Payments","budget":{"amount":0,"currency":"USD"}}`:      "budget.amount",
+		`{"name":"Payments","budget":"150000"}`:                           "budget",
+		`{"name":"Payments","related_ids":["prj_7","nope"]}`:              "related_ids.1",
+	} {
+		h := testharness.New(t)
+
+		resp, err := h.Test(gofi.TestOptions{
+			Method:  "POST",
+			Path:    "/api/v1/projects",
+			Headers: testharness.AuthHeaders("token-alice"),
+			Body:    strings.NewReader(body),
+		})
+		require.NoError(t, err)
+		require.Equal(t, 400, resp.Code(), resp.BodyString())
+		assert.Contains(t, resp.BodyString(), "Body("+field+")", body)
+	}
+}
+
 func TestCreateProjectHandler_NoToken_Returns401(t *testing.T) {
 	h := testharness.New(t)
 

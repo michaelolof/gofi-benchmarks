@@ -12,10 +12,18 @@ import (
 var ErrNotFound = errors.New("not found")
 
 type Project struct {
-	ID        string
-	Name      string
-	OwnerID   string
-	CreatedAt time.Time
+	ID         string
+	Name       string
+	OwnerID    string
+	Budget     *Money
+	RelatedIDs []string
+	CreatedAt  time.Time
+}
+
+// Money is an amount in a currency's minor unit, such as cents.
+type Money struct {
+	Minor    int64
+	Currency string
 }
 
 type ProjectStore interface {

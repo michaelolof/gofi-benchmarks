@@ -2,6 +2,7 @@ package benchmarks
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -118,24 +119,13 @@ type requestMultiSourceFailureSchema struct {
 	}
 }
 
-// requestBadStringSpec deliberately returns a value that cannot be assigned to
-// its string destination. It keeps the custom-spec failure path reproducible
-// without depending on application code.
-type requestBadStringSpec struct{}
-
-func (*requestBadStringSpec) SpecID() string { return "ws6bad" }
-func (*requestBadStringSpec) Type() string   { return "string" }
-func (*requestBadStringSpec) Format() string { return "string" }
-func (*requestBadStringSpec) Decode(any) (any, error) {
-	return struct{}{}, nil
-}
-func (*requestBadStringSpec) Encode(value any) (string, error) {
-	text, ok := value.(string)
-	if !ok {
-		return "", fmt.Errorf("expected string, got %T", value)
-	}
-	return text, nil
-}
+// requestFailingSpec rejects every value. It keeps the custom-spec failure path
+// reproducible without depending on application code.
+var requestFailingSpec = gofi.DefineCustomSpec(gofi.SpecDefinition[string, string]{
+	SpecID: "ws6bad",
+	Encode: func(value string) (string, error) { return value, nil },
+	Decode: func(string) (string, error) { return "", errors.New("rejected") },
+})
 
 var requestBenchmarkTimestamp = time.Date(2026, time.October, 3, 12, 0, 0, 123456789, time.UTC)
 
@@ -396,7 +386,7 @@ func requestFailureCases() []requestFailureCase {
 		{
 			name: "CustomSpecDecodeFailure",
 			router: requestFailureRouter(&requestCustomFailureSchema{}, "/", func(router gofi.Router) {
-				router.RegisterSpec(&requestBadStringSpec{})
+				router.RegisterSpec(requestFailingSpec)
 			}),
 			method:  "POST",
 			uri:     "/",

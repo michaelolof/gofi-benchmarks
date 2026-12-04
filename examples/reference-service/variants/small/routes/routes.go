@@ -14,7 +14,7 @@ import (
 // RegisterRoutes registers every route. In a small service the middleware
 // lives in this file and is mounted in one Use call.
 func RegisterRoutes(r gofi.Router, d deps.Deps) {
-	r.RegisterSpec(schemas.ProjectIDSpec)
+	r.RegisterSpec(schemas.ProjectIDSpec, schemas.MoneySpec)
 	r.Use(
 		requestLogger,
 		requireJSON,
